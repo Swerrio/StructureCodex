@@ -8,6 +8,13 @@
     "Swerrio"
   ],
   "contact": {},
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.modrinth": "https://modrinth.com/mod/structurecodex"
+      }
+    }
+  },
   "license": "MIT",
   "icon": "assets/structurecodex/icon.png",
   "environment": "*",

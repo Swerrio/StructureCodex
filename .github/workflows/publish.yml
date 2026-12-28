@@ -114,7 +114,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jar-${{ matrix.branch }}
-          path: build/libs/structurecodex-*.jar
+          path: build/libs/structurecodex-${{ env.MOD_VERSION }}+${{ env.MC_VERSION }}.jar
           if-no-files-found: error
 
   release:
@@ -134,13 +134,53 @@ jobs:
           path: jars
           merge-multiple: true
 
-      - name: Create the release
+      - name: Add jars to the shared GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          find jars -name '*-sources.jar' -delete
-          ls -la jars
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME#v}" \
-            --notes-file CHANGELOG.md \
-            jars/*.jar
+          tag="${GITHUB_REF_NAME%%+*}"
+          python3 - "$tag" <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          tag = sys.argv[1]
+          version = tag.removeprefix("v")
+          jars = Path("jars")
+
+          def gh(*args):
+              return subprocess.check_output(["gh", *args], text=True)
+
+          pages = json.loads(gh("api", "--paginate", "--slurp", "repos/{owner}/{repo}/releases?per_page=100"))
+          releases = [release for page in pages for release in page]
+          current = next((r for r in releases if r["tag_name"] == tag), None)
+          existing = {a["name"] for a in current["assets"]} if current else set()
+
+          # Prefer the current build. Only import the exact jar belonging to a legacy tag.
+          prefix = f"structurecodex-{version}+"
+          mc = r"[0-9]+(?:\.[0-9]+)+"
+          pending = {p.name: p for p in jars.glob("*.jar")
+                     if re.fullmatch(re.escape(prefix) + mc + r"\.jar", p.name) and p.name not in existing}
+          for release in releases:
+              legacy = release["tag_name"]
+              match = re.fullmatch(re.escape(tag + "+") + f"({mc})", legacy)
+              if not match or release["draft"]:
+                  continue
+              name = prefix + match[1] + ".jar"
+              if name in existing or name in pending:
+                  continue
+              if any(a["name"] == name and a["state"] == "uploaded" for a in release["assets"]):
+                  gh("release", "download", legacy, "--pattern", name, "--dir", str(jars))
+                  pending[name] = jars / name
+
+          files = [str(path) for path in pending.values()]
+          if not current:
+              # GitHub uses target only when the canonical tag does not exist yet.
+              gh("release", "create", tag, "--target", os.environ["GITHUB_SHA"],
+                 "--title", version, "--notes-file", "CHANGELOG.md", *files)
+          elif files:
+              gh("release", "upload", tag, *files)
+          PY
