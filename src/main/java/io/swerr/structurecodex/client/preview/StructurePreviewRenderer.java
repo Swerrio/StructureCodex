@@ -5,7 +5,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
@@ -16,16 +15,16 @@ import io.swerr.structurecodex.mixin.GameRendererAccessor;
 import io.swerr.structurecodex.mixin.PictureInPictureRendererAccessor;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.fog.FogRenderer;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Vec3i;
+import net.minecraft.data.AtlasIds;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
-import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
@@ -34,7 +33,6 @@ public class StructurePreviewRenderer extends PictureInPictureRenderer<Structure
     private static final float DEPTH_LIMIT = 900.0F;
     private static final float BOX_FILL = 0.94F;
 
-    private GpuBuffer sectionUniform;
     private GpuBuffer terrainUniform;
     private GpuBuffer globalsUniform;
 
@@ -104,9 +102,10 @@ public class StructurePreviewRenderer extends PictureInPictureRenderer<Structure
         float fit = Math.min(boxWidth / spanX, boxHeight / spanY) * BOX_FILL * state.zoom();
 
         Minecraft minecraft = Minecraft.getInstance();
-        GpuTextureView atlas = minecraft.getTextureManager()
-                .getTexture(TextureAtlas.LOCATION_BLOCKS)
-                .getTextureView();
+        GpuTextureView atlas = minecraft.getAtlasManager()
+                .getAtlasOrThrow(AtlasIds.BLOCKS)
+                .getTexture()
+                .textureView();
 
         PictureInPictureRendererAccessor target = (PictureInPictureRendererAccessor) this;
         GpuTextureView colour = target.structurecodex$textureView();
@@ -156,10 +155,6 @@ public class StructurePreviewRenderer extends PictureInPictureRenderer<Structure
         pose.scale(fit, -fit, -fit);
         pose.translate(-pivotX, -pivotY, -pivotZ);
 
-        if (sectionUniform == null) {
-            sectionUniform = RenderSystem.getDevice().createBuffer(() -> "StructureCodex preview section",
-                    GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, DynamicGpuData.CHUNK_SECTION_UBO_SIZE);
-        }
         if (terrainUniform == null) {
             terrainUniform = RenderSystem.getDevice().createBuffer(() -> "StructureCodex preview terrain",
                     GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, DynamicGpuData.TERRAIN_TRANSFORM_UBO_SIZE);
@@ -190,21 +185,11 @@ public class StructurePreviewRenderer extends PictureInPictureRenderer<Structure
             RenderSystem.getDevice().createCommandEncoder().writeToBuffer(terrainUniform.slice(), data);
         }
 
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            ByteBuffer data = Std140Builder.onStack(stack, DynamicGpuData.CHUNK_SECTION_UBO_SIZE)
-                    .putIVec3(0, 0, 0)
-                    .putFloat(1.0F)
-                    .get();
-            RenderSystem.getDevice().createCommandEncoder().writeToBuffer(sectionUniform.slice(), data);
-        }
-
-        GpuBufferSlice[] uniforms = {sectionUniform.slice()};
-
         GpuSampler sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
 
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "StructureCodex preview", colour, Optional.empty(), depth, OptionalDouble.empty(),
-                new RenderPass.RenderArea(0, 0, colour.getWidth(0), colour.getHeight(0)))) {
+                () -> "StructureCodex preview", RenderPassLayouts.COLOR_DEPTH,
+                colour, Optional.empty(), depth, OptionalDouble.empty())) {
 
             pass.disableScissor();
             GameRendererAccessor renderer = (GameRendererAccessor) minecraft.gameRenderer;
@@ -215,20 +200,14 @@ public class StructurePreviewRenderer extends PictureInPictureRenderer<Structure
             pass.setUniform("Sampler2", renderer.structurecodex$uiLightmap().getTextureView(), sampler);
 
             for (PreviewGpuMesh.Layer layer : mesh.layers()) {
-                pass.setPipeline(RenderSystem.getCompiledPipeline(layer.layer().pipeline(false)));
+                pass.setPipeline(RenderSystem.getCompiledPipeline(layer.layer().pipeline(
+                        false, false, false, false, null, false), pass.activeSubpass()));
                 pass.setUniform("Sampler0", atlas, sampler);
 
-                RenderPass.Draw<GpuBufferSlice[]> draw = new RenderPass.Draw<>(
-                        0,
-                        layer.vertexBuffer(),
-                        layer.indexBuffer(),
-                        layer.indexType(),
-                        0,
-                        layer.indexCount(),
-                        0,
-                        (slices, uploader) -> uploader.setUniform("ChunkSection", slices[0]));
-
-                pass.drawMultipleIndexed(List.of(draw), null, null, List.of("ChunkSection"), uniforms);
+                pass.setUniform("ChunkSection", layer.sectionUniform());
+                pass.setUniform("TerrainVertexBuffer", layer.vertexBuffer().slice());
+                pass.setIndexBuffer(layer.indexBuffer(), layer.indexType());
+                pass.drawIndexed(layer.indexCount(), 1, 0, 0, 0);
             }
         }
     }

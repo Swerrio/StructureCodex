@@ -2,7 +2,7 @@ package io.swerr.structurecodex;
 
 import io.swerr.structurecodex.preview.CaptureLevel;
 import io.swerr.structurecodex.preview.StructurePreviewData;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -99,7 +99,7 @@ public final class StructurePlacer {
             if (cached != null) {
                 return cached;
             }
-            int height = generator.getBaseHeight(x, z, worldgen, level, randomState);
+            int height = generator.getFirstFreeHeight(x, z, worldgen, level, randomState);
             cache.put(key, height);
             return height;
         }
@@ -121,7 +121,7 @@ public final class StructurePlacer {
 
     public static Placement place(ServerPlayer player, Identifier id, boolean blend,
                                   boolean vanillaTerrain, int distance) {
-        if (!Commands.LEVEL_GAMEMASTERS.check(player.permissions())) {
+        if (!CommandPermissionLevels.LEVEL_GAMEMASTERS.check(player.permissions())) {
             return new Placement(Result.NO_PERMISSION, BlockPos.ZERO);
         }
 
@@ -140,7 +140,7 @@ public final class StructurePlacer {
 
         StructureStart start = generate(holder.get(), level, generator,
                 ChunkPos.containing(offsetTowards(player, distance)));
-        if (!start.isValid()) {
+        if (start == null) {
             return new Placement(Result.GENERATION_FAILED, BlockPos.ZERO);
         }
 
@@ -497,7 +497,6 @@ public final class StructurePlacer {
                 level.getStructureTemplateManager(),
                 level.getSeed(),
                 where,
-                0,
                 level,
                 biome -> true);
     }

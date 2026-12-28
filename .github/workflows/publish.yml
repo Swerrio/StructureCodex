@@ -22,7 +22,8 @@ jobs:
         env:
           BRANCHES: |
             [
-              {"branch": "master", "mc": "26.3", "java": "25", "games": "26.3"},
+              {"branch": "master", "mc": "26.4", "java": "25", "games": "26.4\n26.4.1"},
+              {"branch": "26.3", "mc": "26.3", "java": "25", "games": "26.3"},
               {"branch": "26.2", "mc": "26.2", "java": "25", "games": "26.2"},
               {"branch": "26.1", "mc": "26.1", "java": "25", "games": "26.1\n26.1.1\n26.1.2"},
               {"branch": "1.21.11", "mc": "1.21.11", "java": "21", "games": "1.21.11"}

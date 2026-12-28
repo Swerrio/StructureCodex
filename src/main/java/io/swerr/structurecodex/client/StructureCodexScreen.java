@@ -117,7 +117,7 @@ public class StructureCodexScreen extends Screen {
         boolean available = hasPreviewArea();
         if (expandButton != null) {
             expandButton.setPosition(previewLeft() + TOOL_BUTTON_GAP, previewTop() + TOOL_BUTTON_GAP);
-            expandButton.visible = available;
+            expandButton.setVisible(available);
             expandButton.setIcon(
                     fullscreen ? CodexIconButton.COLLAPSE : CodexIconButton.EXPAND,
                     Component.translatable(fullscreen
@@ -127,7 +127,7 @@ public class StructureCodexScreen extends Screen {
         if (refreshButton != null) {
             refreshButton.setPosition(previewLeft() + TOOL_BUTTON_GAP * 2 + TOOL_BUTTON_SIZE,
                     previewTop() + TOOL_BUTTON_GAP);
-            refreshButton.visible = available;
+            refreshButton.setVisible(available);
         }
     }
 
@@ -135,19 +135,19 @@ public class StructureCodexScreen extends Screen {
         fullscreen = !fullscreen;
         boolean show = !fullscreen;
         if (tabNavigationBar != null) {
-            tabNavigationBar.visible = show;
+            tabNavigationBar.setVisible(show);
         }
         if (searchBox != null) {
-            searchBox.visible = show;
+            searchBox.setVisible(show);
         }
         if (placeButton != null) {
-            placeButton.visible = show;
+            placeButton.setVisible(show);
         }
         if (doneButton != null) {
-            doneButton.visible = show;
+            doneButton.setVisible(show);
         }
         for (CategoryTab tab : categoryTabs) {
-            tab.list.visible = show;
+            tab.list.setVisible(show);
         }
         layoutToolButtons();
     }
@@ -252,7 +252,7 @@ public class StructureCodexScreen extends Screen {
             for (CategoryTab tab : categoryTabs) {
                 int tabWidth = Math.max(MIN_TAB_WIDTH, font.width(tab.getTabTitle()) + TAB_PADDING);
                 tabsWidth += tabWidth;
-                builder.addTab(new CodexTabButton(tabManager, tab, tabWidth, TAB_BAR_HEIGHT), tab);
+                builder.addTab(new CodexTabButton(tabManager, tab, tab.getTabTitle(), tabWidth, TAB_BAR_HEIGHT), tab);
             }
 
             tabNavigationBar = builder.build();
@@ -357,8 +357,8 @@ public class StructureCodexScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         if (tabsOverflow()) {
             int top = TAB_BAR_HEIGHT;
@@ -581,7 +581,6 @@ public class StructureCodexScreen extends Screen {
                     catalog.in(category, searchQuery), StructureCodexScreen.this::onEntrySelected);
         }
 
-        @Override
         public Component getTabTitle() {
             return Component.translatable(category.translationKey());
         }

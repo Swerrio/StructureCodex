@@ -1,7 +1,6 @@
 package io.swerr.structurecodex.preview;
 
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -13,15 +12,12 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 import java.util.Set;
 
@@ -48,12 +44,13 @@ public record PreviewWorldgen(RegistryAccess registries,
         }
 
         DimensionType dimension = stem.type().value();
+        LevelHeightAccessor height = LevelHeightAccessor.create(dimension.minY(), dimension.height());
         PreviewWorldgen worldgen = new PreviewWorldgen(
                 registries,
                 generator,
                 generator.getBiomeSource(),
-                randomState(registries, generator, seed),
-                LevelHeightAccessor.create(dimension.minY(), dimension.height()),
+                RandomState.createForGenerator(registries.lookupOrThrow(Registries.NOISE), seed, generator, height),
+                height,
                 templates);
 
         cachedSeed = seed;
@@ -88,15 +85,6 @@ public record PreviewWorldgen(RegistryAccess registries,
                 level.getChunkSource().randomState(),
                 level,
                 level.getServer().getStructureTemplateManager());
-    }
-
-    private static RandomState randomState(RegistryAccess registries, ChunkGenerator generator, long seed) {
-        HolderGetter<NormalNoise> noises = registries.lookupOrThrow(Registries.NOISE);
-        if (generator instanceof NoiseBasedChunkGenerator noise) {
-            return RandomState.create(noises, seed, noise.generatorSettings().value());
-        }
-        return RandomState.create(noises, seed,
-                registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value());
     }
 
     public Structure.GenerationContext context(ChunkPos origin, long seed) {

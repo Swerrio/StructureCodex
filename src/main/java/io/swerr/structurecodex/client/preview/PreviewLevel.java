@@ -76,8 +76,6 @@ public class PreviewLevel extends Level implements BlockAndTintGetter, LightChun
                         .lookupOrThrow(Registries.DIMENSION_TYPE)
                         .getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                 true,
-                false,
-                0L,
                 0);
         this.blocks = blocks;
         this.size = size;
@@ -120,7 +118,7 @@ public class PreviewLevel extends Level implements BlockAndTintGetter, LightChun
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
         return biome;
     }
 
@@ -265,11 +263,6 @@ public class PreviewLevel extends Level implements BlockAndTintGetter, LightChun
                         Level.ExplosionInteraction interaction, ParticleOptions smallParticle,
                         ParticleOptions largeParticle, WeightedList<ExplosionParticleInfo> blockParticles,
                         Holder<SoundEvent> sound) {
-    }
-
-    @Override
-    public String gatherChunkSourceStats() {
-        return "StructureCodexPreview";
     }
 
     private static final class PreviewChunkSource extends ChunkSource {

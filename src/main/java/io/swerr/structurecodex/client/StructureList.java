@@ -54,8 +54,7 @@ public class StructureList extends ObjectSelectionList<StructureList.StructureRo
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
-                                   boolean hovered, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
             graphics.centeredText(Minecraft.getInstance().font, entry.displayName(),
                     getContentX() + getContentWidth() / 2,
                     getContentY() + (getContentHeight() - TEXT_HEIGHT) / 2,

@@ -74,12 +74,12 @@ public class CodexIconButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         extractDefaultSprite(graphics);
 
         int originX = getX() + (getWidth() - icon[0].length()) / 2;
         int originY = getY() + (getHeight() - icon.length) / 2;
-        int color = !isActive() ? ICON_INACTIVE : isHoveredOrFocused() ? ICON_HOVERED : ICON_ACTIVE;
+        int color = !isActive() ? ICON_INACTIVE : isHighlighted() ? ICON_HOVERED : ICON_ACTIVE;
 
         drawIcon(graphics, originX, originY, color);
     }

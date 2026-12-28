@@ -157,7 +157,8 @@ public final class StructureAssembler {
                 return Optional.empty();
             }
 
-            List<StructurePiece> pieces = stub.get().getPiecesBuilder().build().pieces();
+            var container = stub.get().getPiecesBuilder().build();
+            List<StructurePiece> pieces = container == null ? List.of() : container.pieces();
             if (pieces.isEmpty()) {
                 StructureCodex.LOGGER.debug("No pieces at {}", origin);
                 return Optional.empty();

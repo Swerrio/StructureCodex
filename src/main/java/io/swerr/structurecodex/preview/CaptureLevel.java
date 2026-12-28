@@ -98,8 +98,6 @@ public class CaptureLevel extends Level implements net.minecraft.world.level.Wor
                 registries,
                 registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                 true,
-                false,
-                0L,
                 0);
         this.origin = origin;
         this.biome = registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
@@ -201,7 +199,7 @@ public class CaptureLevel extends Level implements net.minecraft.world.level.Wor
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
         return biome;
     }
 
@@ -331,11 +329,6 @@ public class CaptureLevel extends Level implements net.minecraft.world.level.Wor
                         Level.ExplosionInteraction interaction, ParticleOptions smallParticle,
                         ParticleOptions largeParticle, WeightedList<ExplosionParticleInfo> blockParticles,
                         Holder<SoundEvent> sound) {
-    }
-
-    @Override
-    public String gatherChunkSourceStats() {
-        return "StructureCodexCapture";
     }
 
     private static final class CaptureLevelData implements WritableLevelData {
